@@ -1,0 +1,18 @@
+# =============================================================================
+# Love Lab — ConfigMap
+# =============================================================================
+# Stores non-sensitive build configuration that can be injected into pods.
+# =============================================================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lovelab-build-config
+  namespace: lovelab
+  labels:
+    app: lovelab
+data:
+  GRADLE_OPTS: "-Xmx3g -XX:+UseG1GC -XX:MaxGCPauseMillis=200"
+  ANDROID_HOME: "/opt/android-sdk"
+  BUILD_TYPE: "debug"
+  ENABLE_LINT: "true"
+  ENABLE_TESTS: "true"

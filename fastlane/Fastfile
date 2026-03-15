@@ -1,0 +1,84 @@
+# Fastlane configuration for Love Lab Android App
+# Docs: https://docs.fastlane.tools
+
+default_platform(:android)
+
+platform :android do
+
+  desc "Run all lint checks and tests"
+  lane :check do
+    gradle(task: "detekt")
+    gradle(task: "ktlintCheck")
+    gradle(task: "lint")
+    gradle(task: "testDebugUnitTest")
+  end
+
+  desc "Build a debug APK"
+  lane :build_debug do
+    gradle(
+      task: "assembleDebug"
+    )
+  end
+
+  desc "Build a release APK"
+  lane :build_release do
+    gradle(
+      task: "assembleRelease"
+    )
+  end
+
+  desc "Deploy a new beta build to Firebase App Distribution"
+  lane :beta do
+    build_release
+
+    # Uncomment after setting up Firebase App Distribution:
+    # firebase_app_distribution(
+    #   app: "YOUR_FIREBASE_APP_ID",
+    #   groups: "internal-testers",
+    #   release_notes: "New beta build from Fastlane"
+    # )
+  end
+
+  desc "Deploy to Google Play Console (Internal Track)"
+  lane :deploy_internal do
+    build_release
+
+    # Uncomment after setting up Play Console service account:
+    # upload_to_play_store(
+    #   track: "internal",
+    #   aab: "app/build/outputs/bundle/release/app-release.aab",
+    #   skip_upload_metadata: true,
+    #   skip_upload_images: true,
+    #   skip_upload_screenshots: true
+    # )
+  end
+
+  desc "Deploy to Google Play Console (Production)"
+  lane :release do
+    build_release
+
+    # Uncomment after setting up Play Console service account:
+    # upload_to_play_store(
+    #   track: "production",
+    #   aab: "app/build/outputs/bundle/release/app-release.aab"
+    # )
+  end
+
+  desc "Bump version code"
+  lane :bump_version do |options|
+    path = "../app/build.gradle.kts"
+    content = File.read(path)
+
+    current_version_code = content.match(/versionCode\s*=\s*(\d+)/)[1].to_i
+    new_version_code = current_version_code + 1
+
+    updated = content.gsub(
+      /versionCode\s*=\s*\d+/,
+      "versionCode = #{new_version_code}"
+    )
+
+    File.write(path, updated)
+    UI.success("Bumped versionCode: #{current_version_code} → #{new_version_code}")
+  end
+
+end

@@ -1,0 +1,68 @@
+# Built application files
+*.apk
+*.aar
+*.ap_
+*.aab
+
+# Java class files
+*.class
+
+# Generated files
+bin/
+gen/
+out/
+
+# Gradle files
+.gradle/
+build/
+**/build/
+
+# Local configuration file (sdk path, etc)
+local.properties
+
+# Log files
+*.log
+
+# Android Studio
+*.iml
+.idea/
+.idea/**
+*.iws
+*.ipr
+
+# Keystore files
+*.jks
+*.keystore
+keystore.properties
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Google Services (contains API keys)
+# Uncomment the line below if using Firebase
+# google-services.json
+
+# Fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots
+fastlane/test_output
+
+# Detekt
+app/build/reports/detekt/
+
+# Ktlint
+app/build/reports/ktlint/
+
+# APK / Bundle output
+app/release/
+
+# Docker
+*.tar
+docker-compose.override.yml

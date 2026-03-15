@@ -1,0 +1,80 @@
+# =============================================================================
+# Love Lab — CI Build Job
+# =============================================================================
+# A Kubernetes Job that performs a full CI pipeline:
+#   1. Runs static analysis (Detekt, Ktlint, Android Lint)
+#   2. Runs unit tests
+#   3. Builds the debug APK
+#
+# Usage:
+#   kubectl apply -f k8s/namespace.yml
+#   kubectl apply -f k8s/configmap.yml
+#   kubectl apply -f k8s/build-job.yml
+#   kubectl logs -f job/lovelab-ci-build -n lovelab
+# =============================================================================
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: lovelab-ci-build
+  namespace: lovelab
+  labels:
+    app: lovelab
+    component: ci
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 1800 # 30 min timeout
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app: lovelab
+        component: ci
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: android-builder
+          image: lovelab-builder:latest # Built from the project's Dockerfile
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -c
+            - |
+              echo "══════════════════════════════════════════"
+              echo "  🔍 Stage 1: Static Analysis"
+              echo "══════════════════════════════════════════"
+              ./gradlew detekt ktlintCheck lint --no-daemon --console=plain
+
+              echo ""
+              echo "══════════════════════════════════════════"
+              echo "  🧪 Stage 2: Unit Tests"
+              echo "══════════════════════════════════════════"
+              ./gradlew testDebugUnitTest --no-daemon --console=plain
+
+              echo ""
+              echo "══════════════════════════════════════════"
+              echo "  🏗️ Stage 3: Build Debug APK"
+              echo "══════════════════════════════════════════"
+              ./gradlew assembleDebug --no-daemon --console=plain
+
+              echo ""
+              echo "✅ CI Pipeline Complete!"
+          envFrom:
+            - configMapRef:
+                name: lovelab-build-config
+          resources:
+            requests:
+              cpu: "1"
+              memory: "3Gi"
+            limits:
+              cpu: "2"
+              memory: "4Gi"
+          volumeMounts:
+            - name: gradle-cache
+              mountPath: /root/.gradle
+            - name: build-output
+              mountPath: /app/app/build/outputs
+      volumes:
+        - name: gradle-cache
+          emptyDir: {}
+        - name: build-output
+          emptyDir: {}

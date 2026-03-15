@@ -1,0 +1,76 @@
+# =============================================================================
+# Love Lab — Nightly Build CronJob
+# =============================================================================
+# Runs a full CI build every night at 2:00 AM UTC to catch regressions early.
+#
+# Usage:
+#   kubectl apply -f k8s/namespace.yml
+#   kubectl apply -f k8s/configmap.yml
+#   kubectl apply -f k8s/cronjob-nightly.yml
+# =============================================================================
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: lovelab-nightly-build
+  namespace: lovelab
+  labels:
+    app: lovelab
+    component: nightly
+spec:
+  schedule: "0 2 * * *" # Every day at 2:00 AM UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 5
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 2400
+      ttlSecondsAfterFinished: 86400 # Auto-cleanup after 24 hours
+      template:
+        metadata:
+          labels:
+            app: lovelab
+            component: nightly
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: android-builder
+              image: lovelab-builder:latest
+              imagePullPolicy: Always
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  echo "🌙 Nightly Build — $(date)"
+                  echo "══════════════════════════════════════════"
+
+                  echo "🔍 Running Detekt..."
+                  ./gradlew detekt --no-daemon --console=plain
+
+                  echo "📝 Running Ktlint..."
+                  ./gradlew ktlintCheck --no-daemon --console=plain
+
+                  echo "🧪 Running Unit Tests..."
+                  ./gradlew testDebugUnitTest --no-daemon --console=plain
+
+                  echo "🏗️ Building Debug APK..."
+                  ./gradlew assembleDebug --no-daemon --console=plain
+
+                  echo ""
+                  echo "✅ Nightly build completed at $(date)"
+              envFrom:
+                - configMapRef:
+                    name: lovelab-build-config
+              resources:
+                requests:
+                  cpu: "1"
+                  memory: "3Gi"
+                limits:
+                  cpu: "2"
+                  memory: "4Gi"
+              volumeMounts:
+                - name: gradle-cache
+                  mountPath: /root/.gradle
+          volumes:
+            - name: gradle-cache
+              emptyDir: {}

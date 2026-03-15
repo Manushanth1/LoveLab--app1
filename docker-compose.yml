@@ -1,0 +1,93 @@
+# =============================================================================
+# Love Lab — Docker Compose
+# =============================================================================
+# Services for building, testing, and linting the Android app locally.
+#
+# Usage:
+#   docker compose up build-debug     → Build debug APK
+#   docker compose up build-release   → Build release APK
+#   docker compose up lint            → Run Detekt + Ktlint + Android Lint
+#   docker compose up test            → Run unit tests
+#   docker compose up full-check      → Lint + Test + Build
+# =============================================================================
+
+services:
+  # ── Debug Build ──────────────────────────────────────────
+  build-debug:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: builder
+    container_name: lovelab-build-debug
+    volumes:
+      - gradle-cache:/root/.gradle
+      - ./app/build/outputs:/app/app/build/outputs
+    command: ["./gradlew", "assembleDebug", "--no-daemon", "--console=plain"]
+    environment:
+      - GRADLE_OPTS=-Xmx2g -XX:+UseG1GC
+
+  # ── Release Build ────────────────────────────────────────
+  build-release:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: builder
+    container_name: lovelab-build-release
+    volumes:
+      - gradle-cache:/root/.gradle
+      - ./app/build/outputs:/app/app/build/outputs
+    command: ["./gradlew", "assembleRelease", "--no-daemon", "--console=plain"]
+    environment:
+      - GRADLE_OPTS=-Xmx2g -XX:+UseG1GC
+
+  # ── Lint (Detekt + Ktlint + Android Lint) ────────────────
+  lint:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: builder
+    container_name: lovelab-lint
+    volumes:
+      - gradle-cache:/root/.gradle
+      - ./app/build/reports:/app/app/build/reports
+    command: >
+      sh -c "./gradlew detekt --no-daemon --console=plain &&
+             ./gradlew ktlintCheck --no-daemon --console=plain &&
+             ./gradlew lint --no-daemon --console=plain"
+    environment:
+      - GRADLE_OPTS=-Xmx2g
+
+  # ── Unit Tests ───────────────────────────────────────────
+  test:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: builder
+    container_name: lovelab-test
+    volumes:
+      - gradle-cache:/root/.gradle
+      - ./app/build/reports/tests:/app/app/build/reports/tests
+    command: ["./gradlew", "testDebugUnitTest", "--no-daemon", "--console=plain"]
+    environment:
+      - GRADLE_OPTS=-Xmx2g
+
+  # ── Full Check (Lint + Test + Build) ─────────────────────
+  full-check:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: builder
+    container_name: lovelab-full-check
+    volumes:
+      - gradle-cache:/root/.gradle
+      - ./app/build/outputs:/app/app/build/outputs
+      - ./app/build/reports:/app/app/build/reports
+    command: >
+      sh -c "./gradlew detekt ktlintCheck lint testDebugUnitTest assembleDebug
+             --no-daemon --console=plain"
+    environment:
+      - GRADLE_OPTS=-Xmx3g
+
+volumes:
+  gradle-cache:
+    name: lovelab-gradle-cache

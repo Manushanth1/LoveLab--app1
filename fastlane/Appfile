@@ -1,0 +1,5 @@
+# Fastlane Appfile for Love Lab
+# Docs: https://docs.fastlane.tools/advanced/Appfile/
+
+json_key_file("") # Path to the JSON key file for Google Play Console service account
+package_name("com.lovelab.app")

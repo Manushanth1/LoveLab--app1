@@ -1,0 +1,10 @@
+# =============================================================================
+# Love Lab — Kubernetes Namespace
+# =============================================================================
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: lovelab
+  labels:
+    app: lovelab
+    environment: production

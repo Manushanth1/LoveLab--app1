@@ -1,0 +1,77 @@
+# =============================================================================
+# Love Lab — Release Build Job
+# =============================================================================
+# A Kubernetes Job specifically for producing release APKs/AABs.
+#
+# Usage:
+#   kubectl apply -f k8s/namespace.yml
+#   kubectl apply -f k8s/configmap.yml
+#   kubectl apply -f k8s/release-job.yml
+#   kubectl logs -f job/lovelab-release-build -n lovelab
+# =============================================================================
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: lovelab-release-build
+  namespace: lovelab
+  labels:
+    app: lovelab
+    component: release
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: 2400 # 40 min timeout
+  ttlSecondsAfterFinished: 7200
+  template:
+    metadata:
+      labels:
+        app: lovelab
+        component: release
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: android-builder
+          image: lovelab-builder:latest
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -c
+            - |
+              echo "══════════════════════════════════════════"
+              echo "  🚀 Building Release APK & AAB"
+              echo "══════════════════════════════════════════"
+              ./gradlew assembleRelease bundleRelease --no-daemon --console=plain
+
+              echo ""
+              echo "📦 Output artifacts:"
+              find /app/app/build/outputs -name "*.apk" -o -name "*.aab" | head -20
+
+              echo ""
+              echo "✅ Release Build Complete!"
+          env:
+            - name: GRADLE_OPTS
+              value: "-Xmx4g -XX:+UseG1GC"
+          resources:
+            requests:
+              cpu: "2"
+              memory: "4Gi"
+            limits:
+              cpu: "4"
+              memory: "6Gi"
+          volumeMounts:
+            - name: gradle-cache
+              mountPath: /root/.gradle
+            - name: build-output
+              mountPath: /app/app/build/outputs
+            # Mount signing keystore secret if available
+            # - name: keystore
+            #   mountPath: /app/keystore
+            #   readOnly: true
+      volumes:
+        - name: gradle-cache
+          emptyDir: {}
+        - name: build-output
+          emptyDir: {}
+        # Uncomment after creating the keystore secret:
+        # - name: keystore
+        #   secret:
+        #     secretName: lovelab-keystore
